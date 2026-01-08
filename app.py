@@ -616,8 +616,11 @@ def _feature_vector_for_future(df: pd.DataFrame, feature_cols, future_ts: dateti
     return arr
 
 
-def predict_targets(df: pd.DataFrame, horizon_minutes: int = 60):
-    """Generate predictions using full historical data and Kampala weather patterns."""
+def predict_targets(df: pd.DataFrame, horizon_minutes: int = 120):
+    """Generate predictions using full historical data and Kampala weather patterns.
+    
+    Predictions are made for 2 hours ahead of current time.
+    """
     # Use ALL historical data for training (model retraining)
     all_messages = read_local_history()
     if all_messages:
@@ -629,8 +632,9 @@ def predict_targets(df: pd.DataFrame, horizon_minutes: int = 60):
     df = apply_kampala_variation(df)
 
     predictions = {}
-    last_ts = df["timestamp"].max() if not df.empty else datetime.utcnow().replace(tzinfo=timezone.utc)
-    future_ts = last_ts + timedelta(minutes=horizon_minutes)
+    # Use CURRENT time as base, not last data timestamp
+    now = datetime.now(timezone.utc)
+    future_ts = now + timedelta(minutes=horizon_minutes)
     
     # Get Kampala weather estimate for context
     kampala_weather = get_kampala_weather_estimate(future_ts)

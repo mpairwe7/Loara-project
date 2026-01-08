@@ -444,20 +444,41 @@
                     if (!dateStr) return '—';
                     const date = new Date(dateStr);
                     const now = new Date();
-                    const diffMs = now - date;
+                    const diffMs = date - now;  // Future timestamps will be positive
+                    const diffMin = Math.floor(diffMs / 60000);
+                    const diffHour = Math.floor(diffMin / 60);
                     const isToday = date.toDateString() === now.toDateString();
+                    const tomorrow = new Date(now);
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+                    const isTomorrow = date.toDateString() === tomorrow.toDateString();
                     const yesterday = new Date(now);
                     yesterday.setDate(yesterday.getDate() - 1);
                     const isYesterday = date.toDateString() === yesterday.toDateString();
 
                     const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+                    // For future predictions, show how far ahead
+                    if (diffMs > 0) {
+                        if (diffHour >= 1) {
+                            const hourLabel = diffHour === 1 ? 'hour' : 'hours';
+                            const remainingMin = diffMin % 60;
+                            if (remainingMin > 0) {
+                                return `+${diffHour}h ${remainingMin}m (${timeStr})`;
+                            }
+                            return `+${diffHour} ${hourLabel} (${timeStr})`;
+                        } else if (diffMin > 0) {
+                            return `+${diffMin} min (${timeStr})`;
+                        }
+                    }
+
                     if (isToday) {
                         return 'Today at ' + timeStr;
+                    } else if (isTomorrow) {
+                        return 'Tomorrow at ' + timeStr;
                     } else if (isYesterday) {
                         return 'Yesterday at ' + timeStr;
                     } else {
-                        return date.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' at ' + timeStr;
+                        return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + timeStr;
                     }
                 }
 
@@ -550,11 +571,11 @@
       const hum = preds?.humidity_pct;
       const motion = preds?.motion_event_prob;
       document.getElementById('predTemp').innerText = temp ? temp.value.toFixed(2) + ' °C' : '—';
-        document.getElementById('predTempTime').innerText = temp?.timestamp ? 'Forecast: ' + formatSmartTimestamp(temp.timestamp) : 'Insufficient data';
+        document.getElementById('predTempTime').innerText = temp?.timestamp ? formatSmartTimestamp(temp.timestamp) : 'Insufficient data';
       document.getElementById('predHum').innerText = hum ? hum.value.toFixed(1) + ' %' : '—';
-        document.getElementById('predHumTime').innerText = hum?.timestamp ? 'Forecast: ' + formatSmartTimestamp(hum.timestamp) : 'Insufficient data';
+        document.getElementById('predHumTime').innerText = hum?.timestamp ? formatSmartTimestamp(hum.timestamp) : 'Insufficient data';
       document.getElementById('predMotion').innerText = motion ? (motion.value * 100).toFixed(1) + '%' : '—';
-        document.getElementById('predMotionTime').innerText = motion?.timestamp ? formatSmartTimestamp(motion.timestamp) : 'Next interval';
+        document.getElementById('predMotionTime').innerText = motion?.timestamp ? formatSmartTimestamp(motion.timestamp) : 'Calculating...';
     }
 
     async function loadAll() {
