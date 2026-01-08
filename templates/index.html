@@ -417,13 +417,55 @@
       return Number(val).toFixed(digits);
     }
 
+                function formatRelativeTime(dateStr) {
+                    if (!dateStr) return '—';
+                    const date = new Date(dateStr);
+                    const now = new Date();
+                    const diffMs = now - date;
+                    const diffSec = Math.floor(diffMs / 1000);
+                    const diffMin = Math.floor(diffSec / 60);
+                    const diffHour = Math.floor(diffMin / 60);
+                    const diffDay = Math.floor(diffHour / 24);
+
+                    if (diffSec < 0) return 'just now';
+                    if (diffSec < 60) return diffSec + ' seconds ago';
+                    if (diffMin === 1) return '1 minute ago';
+                    if (diffMin < 60) return diffMin + ' minutes ago';
+                    if (diffHour === 1) return '1 hour ago';
+                    if (diffHour < 24) return diffHour + ' hours ago';
+                    if (diffDay === 1) return 'yesterday';
+                    if (diffDay < 7) return diffDay + ' days ago';
+                    return date.toLocaleDateString();
+                }
+
+                function formatSmartTimestamp(dateStr) {
+                    if (!dateStr) return '—';
+                    const date = new Date(dateStr);
+                    const now = new Date();
+                    const diffMs = now - date;
+                    const isToday = date.toDateString() === now.toDateString();
+                    const yesterday = new Date(now);
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    const isYesterday = date.toDateString() === yesterday.toDateString();
+
+                    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    if (isToday) {
+                        return 'Today at ' + timeStr;
+                    } else if (isYesterday) {
+                        return 'Yesterday at ' + timeStr;
+                    } else {
+                        return date.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' at ' + timeStr;
+                    }
+                }
+
     function updateMetrics(summary) {
       const latest = summary?.latest || {};
       document.getElementById('tempVal').innerText = formatNumber(latest.temperature_c, 2) + ' °C';
       document.getElementById('humVal').innerText = formatNumber(latest.humidity_pct, 1) + ' %';
       document.getElementById('batVal').innerText = formatNumber(latest.battery_v, 2) + ' V';
       document.getElementById('motVal').innerText = formatNumber(latest.motion, 0);
-      document.getElementById('tempMeta').innerText = latest.timestamp ? 'Last reading: ' + new Date(latest.timestamp).toLocaleString() : 'Awaiting data...';
+        document.getElementById('tempMeta').innerText = latest.timestamp ? formatRelativeTime(latest.timestamp) : 'Awaiting data...';
       document.getElementById('humMeta').innerText = summary?.range_hours ? 'Data window: ' + summary.range_hours.toFixed(1) + ' hours' : 'Awaiting data...';
       document.getElementById('batMeta').innerText = summary?.count ? 'Based on ' + summary.count + ' samples' : 'Awaiting data...';
     }
@@ -506,11 +548,11 @@
       const hum = preds?.humidity_pct;
       const motion = preds?.motion_event_prob;
       document.getElementById('predTemp').innerText = temp ? temp.value.toFixed(2) + ' °C' : '—';
-      document.getElementById('predTempTime').innerText = temp?.timestamp ? 'Forecast for ' + new Date(temp.timestamp).toLocaleTimeString() : 'Insufficient data';
+        document.getElementById('predTempTime').innerText = temp?.timestamp ? 'Forecast: ' + formatSmartTimestamp(temp.timestamp) : 'Insufficient data';
       document.getElementById('predHum').innerText = hum ? hum.value.toFixed(1) + ' %' : '—';
-      document.getElementById('predHumTime').innerText = hum?.timestamp ? 'Forecast for ' + new Date(hum.timestamp).toLocaleTimeString() : 'Insufficient data';
+        document.getElementById('predHumTime').innerText = hum?.timestamp ? 'Forecast: ' + formatSmartTimestamp(hum.timestamp) : 'Insufficient data';
       document.getElementById('predMotion').innerText = motion ? (motion.value * 100).toFixed(1) + '%' : '—';
-      document.getElementById('predMotionTime').innerText = motion?.timestamp ? 'Probability at ' + new Date(motion.timestamp).toLocaleTimeString() : 'Next interval';
+        document.getElementById('predMotionTime').innerText = motion?.timestamp ? formatSmartTimestamp(motion.timestamp) : 'Next interval';
     }
 
     async function loadAll() {
@@ -529,7 +571,7 @@
         document.getElementById('sourceLabel').innerText = 'Data Source: ' + (dataRes.source || 'Unknown').replace('lora-sensors', 'LoRa Sensors').replace('ttn-storage', 'TTN Storage').toUpperCase();
         document.getElementById('baselineInfo').innerText = 'Training dataset: ' + (dataRes.model_info?.baseline_points || 0) + ' historical observations';
         const latestTs = dataRes.summary?.latest?.timestamp;
-        document.getElementById('lastUpdated').innerText = latestTs ? 'Updated: ' + new Date(latestTs).toLocaleTimeString() : 'Awaiting data...';
+          document.getElementById('lastUpdated').innerText = latestTs ? 'Updated: ' + formatRelativeTime(latestTs) : 'Awaiting data...';
       } catch (err) {
         console.error('Failed to load data:', err);
       }
