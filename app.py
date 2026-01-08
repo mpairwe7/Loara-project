@@ -368,7 +368,7 @@ def read_local_history(path: str = SAMPLE_FILE):
     return messages  # Return all messages for full training
 
 
-def read_recent_history(path: str = SAMPLE_FILE, n: int = 3):
+def read_recent_history(path: str = SAMPLE_FILE, n: int = 6):
     """Read only the last n messages for recent predictions."""
     messages = read_local_history(path)
     return messages[-n:] if messages else []
@@ -567,7 +567,14 @@ def fit_motion_classifier(df: pd.DataFrame):
     if df_feat.shape[0] < 12:
         return None
     X = df_feat[CLASS_FEATURE_COLS]
-    y = (df_feat["motion"] > 0).astype(int)
+    y = (df_feat["motion"].diff().fillna(0) > 0).astype(int)  # Motion event = increase in count
+    
+    # Check if we have at least 2 classes, otherwise classifier cannot be trained
+    unique_classes = y.unique()
+    if len(unique_classes) < 2:
+        print(f"Warning: Motion data has only {len(unique_classes)} class(es), skipping classifier training")
+        return None
+    
     model = GradientBoostingClassifier(random_state=42)
     model.fit(X, y)
     return model
