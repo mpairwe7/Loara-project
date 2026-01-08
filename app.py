@@ -566,18 +566,23 @@ def fit_motion_classifier(df: pd.DataFrame):
     df_feat = df_feat.dropna(subset=["motion"])
     if df_feat.shape[0] < 12:
         return None
-    X = df_feat[CLASS_FEATURE_COLS]
-    y = (df_feat["motion"].diff().fillna(0) > 0).astype(int)  # Motion event = increase in count
     
-    # Check if we have at least 2 classes, otherwise classifier cannot be trained
-    unique_classes = y.unique()
-    if len(unique_classes) < 2:
-        print(f"Warning: Motion data has only {len(unique_classes)} class(es), skipping classifier training")
+    try:
+        X = df_feat[CLASS_FEATURE_COLS]
+        y = (df_feat["motion"].diff().fillna(0) > 0).astype(int)  # Motion event = increase in count
+        
+        # Check if we have at least 2 classes, otherwise classifier cannot be trained
+        unique_classes = y.unique()
+        if len(unique_classes) < 2:
+            print(f"Warning: Motion data has only {len(unique_classes)} class(es), skipping classifier training")
+            return None
+        
+        model = GradientBoostingClassifier(random_state=42)
+        model.fit(X, y)
+        return model
+    except Exception as e:
+        print(f"Warning: Could not train motion classifier: {e}")
         return None
-    
-    model = GradientBoostingClassifier(random_state=42)
-    model.fit(X, y)
-    return model
 
 
 def _feature_vector_for_future(df: pd.DataFrame, feature_cols, future_ts: datetime):
